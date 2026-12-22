@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const js=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
 class El{constructor(tag=''){this.tag=tag;this.children=[];this.attrs={};this.style={};this.value='';this.checked=true;this.clientWidth=1400;this.scrollLeft=0;this.files=[];this.textContent='';this.listeners={}}setAttribute(k,v){this.attrs[k]=String(v)}getAttribute(k){return this.attrs[k]}replaceChildren(...a){this.children=a}append(...a){this.children.push(...a)}appendChild(a){this.children.push(a);return a}add(a){this.append(a)}addEventListener(k,v){this.listeners[k]=v}pause(){}removeAttribute(k){delete this.attrs[k]}getBoundingClientRect(){return {left:0}}}
 const els={},doc={getElementById(id){return els[id]??(els[id]=new El(id))},createElementNS(ns,t){return new El(t)},createElement(t){return new El(t)},createTextNode(t){return t}};
-const api=new Function('document','Option','cancelAnimationFrame','TextDecoder',js+'\nreturn {song,demo,validate,setData,render,parseMidi,midiData,inferChords,beatToSec,secToBeat,measureStarts,getData:()=>data,selectNote:i=>selectedNote=i};')(doc,class Option{constructor(text,value){this.text=text;this.value=value}},()=>{},TextDecoder);
+const api=new Function('document','Option','cancelAnimationFrame','TextDecoder',js+'\nreturn {song,demo,validate,setData,render,parseMidi,midiData,inferChords,beatToSec,secToBeat,measureStarts,parseLrc,getData:()=>data,selectNote:i=>selectedNote=i};')(doc,class Option{constructor(text,value){this.text=text;this.value=value}},()=>{},TextDecoder);
 const vlq=n=>{let a=[n&127];while(n>>=7)a.unshift((n&127)|128);return a};
 const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255],ascii=s=>Array.from(s,c=>c.charCodeAt(0));
 const tr=events=>{let bytes=events.flatMap(([d,...a])=>[...vlq(d),...a]);return [...ascii('MTrk'),...u32(bytes.length),...bytes]};
@@ -31,4 +31,5 @@ api.setData(d);eq(api.beatToSec(3),2);eq(api.secToBeat(1.5),2.5);eq(api.measureS
 assert.throws(()=>api.parseMidi(bytes.slice(0,-1).buffer));passed++;
 assert.throws(()=>api.validate({...d,tempoMap:[{beat:0,bpm:0}]}));passed++;
 eq(p.format,1);eq(p.declaredTrackCount,3);eq(p.noteOnCount,6);eq(p.drumOnCount,0);
+const lyric=api.parseLrc("[00:00.00]甲\n[00:00.50][00:01.50]乙");eq(lyric.length,3);eq(lyric[1].start,1);eq(lyric[2].start,2.5);eq(lyric[2].duration,.5);assert.throws(()=>api.validate({...d,lyricsTrack:[{start:2,duration:3,text:"x"}]}));passed++;
 console.log(passed+' checks passed: mock DOM, exact MIDI timing, meter, tempo, lyrics, chord inference, invalid input.');
