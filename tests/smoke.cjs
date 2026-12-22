@@ -30,4 +30,5 @@ eq(d.notes[0].lyric,'A');eq(d.chords[0].name,'C');eq(d.chords[0].duration,3);ok(
 api.setData(d);eq(api.beatToSec(3),2);eq(api.secToBeat(1.5),2.5);eq(api.measureStarts(d).join(','),'0');
 assert.throws(()=>api.parseMidi(bytes.slice(0,-1).buffer));passed++;
 assert.throws(()=>api.validate({...d,tempoMap:[{beat:0,bpm:0}]}));passed++;
+eq(p.format,1);eq(p.declaredTrackCount,3);eq(p.noteOnCount,6);eq(p.drumOnCount,0);
 console.log(passed+' checks passed: mock DOM, exact MIDI timing, meter, tempo, lyrics, chord inference, invalid input.');
