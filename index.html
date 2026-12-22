@@ -26,7 +26,7 @@ const ranges=[
 ["主歌",0,8,60,72,"回望往日"],["主歌",8,8,62,76,"感念温情"],["主歌",16,8,60,72,"难舍往昔"],["主歌",24,8,62,76,"分别在即"],
 ["预副歌",32,8,67,71,"欲言难尽"],["预副歌",40,8,71,76,"天各一方"],["预副歌",48,8,67,76,"珍惜此刻"],
 ["副歌",56,4,67,76,"遥想来日"],["副歌",60,4,69,76,"远方旅途"],["副歌",64,4,67,76,"星光意象"],["副歌",68,4,76,81,"月夜对照"],["副歌",72,4,69,76,"今夜难忘"],["副歌",76,4,72,77,"无可替代"],["副歌",80,8,69,76,"相聚之幸"]];
-const contours=[[61,67,70],[62,66,74],[61,67,70],[62,68,73],[68,69,70],[74,73,75],[75,74,69],[69,75,75],[75,73,69],[69,75,75],[78,80,76],[75,73,72],[76,74,75],[75,72,71]];
+const contours=[[62,70,68],[63,71,72],[62,70,68],[63,71,72],[68,69,70],[74,73,74],[75,73,71],[68,74,75],[75,73,70],[68,74,75],[78,80,76],[76,73,72],[76,74,75],[75,72,71]];
 const bars=["C","Em","Dm","G","C","Em","Dm","G","F","G","E7","Am","Dm","Em Am","C","Am","C","Em","Dm Am","Dm Am","Dm","F C"];
 const song={title:"千千阕歌",key:"C（移调）",bpm:78,precision:"phrase",length:88,notes:[],chords:bars.flatMap((bar,i)=>{let a=bar.split(" ");return a.map((name,j)=>({start:i*4+j*4/a.length,duration:4/a.length,name}))}),phrases:ranges.map(([section,start,duration,low,high,text],i)=>({section,start,duration,low,high,text,contour:contours[i]})),source:"公开谱面音域与分组平均音高（整数近似）；小节按 4/4 参考，非原唱精确时值"};
 const demo={title:"远山 · 原创练习",key:"C",bpm:78,precision:"note",length:16,chords:["C","Am","F","G"].map((name,i)=>({name,start:i*4,duration:4})),notes:[[0,1,64],[1,1,67],[2,2,69],[4,1,67],[5,1,64],[6,2,60],[8,1,65],[9,1,69],[10,2,72],[12,1,71],[13,1,67],[14,2,67]].map(([start,duration,pitch])=>({start,duration,pitch})),phrases:[{start:0,duration:4,section:"A",text:"山间云起"},{start:4,duration:4,section:"A",text:"风过旧桥"},{start:8,duration:4,section:"B",text:"天光渐远"},{start:12,duration:4,section:"B",text:"归途无声"}],source:"原创演示"};
