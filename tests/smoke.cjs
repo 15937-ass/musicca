@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const js=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
 class El{constructor(tag=''){this.tag=tag;this.children=[];this.attrs={};this.style={};this.value='';this.checked=true;this.clientWidth=1400;this.scrollLeft=0;this.files=[];this.textContent='';this.listeners={}}setAttribute(k,v){this.attrs[k]=String(v)}getAttribute(k){return this.attrs[k]}replaceChildren(...a){this.children=a}append(...a){this.children.push(...a)}appendChild(a){this.children.push(a);return a}add(a){this.append(a)}addEventListener(k,v){this.listeners[k]=v}pause(){}removeAttribute(k){delete this.attrs[k]}getBoundingClientRect(){return {left:0,top:0}}}
 const els={},doc={getElementById(id){return els[id]??(els[id]=new El(id))},createElementNS(ns,t){return new El(t)},createElement(t){return new El(t)},createTextNode(t){return t}};
-const api=new Function('document','Option','cancelAnimationFrame','TextDecoder',js+'\nreturn {song,demo,validate,setData,render,parseMidi,midiData,inferChords,beatToSec,secToBeat,measureStarts,parseLrc,alignLyricNotes,validateLyricTokens,lyricRanges,rangeNotes,applyAlignment,resolveSungLyric,transformNote,replaceChordRange,commitEdit,restoreHistory,blank,setMode,showNote,getData:()=>data,selectNote:i=>selectedNote=i};')(doc,class Option{constructor(text,value){this.text=text;this.value=value}},()=>{},TextDecoder);
+const api=new Function('document','Option','cancelAnimationFrame','TextDecoder',js+'\nreturn {song,demo,validate,setData,render,parseMidi,midiData,inferChords,beatToSec,secToBeat,measureStarts,parseLrc,encodeMidi,tonicFromKey,degreeOf,noteDiff,setNoteTone,toneRows,alignLyricNotes,validateLyricTokens,lyricRanges,rangeNotes,applyAlignment,resolveSungLyric,transformNote,replaceChordRange,commitEdit,restoreHistory,blank,setMode,showNote,getData:()=>data,selectNote:i=>selectedNote=i};')(doc,class Option{constructor(text,value){this.text=text;this.value=value}},()=>{},TextDecoder);
 const vlq=n=>{let a=[n&127];while(n>>=7)a.unshift((n&127)|128);return a};
 const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255],ascii=s=>Array.from(s,c=>c.charCodeAt(0));
 const tr=events=>{let bytes=events.flatMap(([d,...a])=>[...vlq(d),...a]);return [...ascii('MTrk'),...u32(bytes.length),...bytes]};
@@ -66,5 +66,20 @@ const aligned=api.applyAlignment(api.getData(),rr,mel.tokens,true,"山云");
 eq(aligned.notes[0].lyricStatus,"confirmed");eq(aligned.notes.filter(n=>n.lyric==="~").length,2);
 ok(api.resolveSungLyric(aligned.notes.find(n=>n.lyric==="~"),aligned.notes));
 eq(api.getData().notes[0].lyric,"山");
+
+
+api.setData(api.demo);
+eq(api.tonicFromKey("E major"),4);eq(api.tonicFromKey("B♭"),10);eq(api.degreeOf(64,4),"1");eq(api.degreeOf(68,4),"3");
+const v0=api.getData(),v1=JSON.parse(JSON.stringify(v0));v1.notes[0].pitch++;
+eq(api.noteDiff(v0,v1).common,v0.notes.length-1);eq(api.noteDiff(v0,v1).removed,1);eq(api.noteDiff(v0,v1).added,1);
+const tone=api.setNoteTone(v0,0,"yue",1);eq(tone.notes[0].tone.yue,1);ok(!v0.notes[0].tone);eq(api.setNoteTone(tone,0,"yue",0).notes[0].tone.yue,undefined);
+assert.throws(()=>api.setNoteTone(v0,0,"yue",7));passed++;
+const trr=api.toneRows([{id:0,pitch:60,lyric:"山",tone:{yue:1}},{id:1,pitch:64,lyric:"~"},{id:2,pitch:62,lyric:"水"}],"yue");eq(trr[0].melismaDelta,4);eq(trr[0].nextDelta,2);
+const exported=api.encodeMidi(api.demo),round=api.parseMidi(exported.buffer,"round.mid");eq(round.format,1);eq(round.ppq,960);eq(round.declaredTrackCount,3);eq(round.tracks.length,2);
+const melody=round.tracks.find(x=>x.title.includes("Melody"));eq(melody.notes.length,api.demo.notes.length);
+for(let i=0;i<melody.notes.length;i++){eq(melody.notes[i].pitch,api.demo.notes[i].pitch);eq(melody.notes[i].start,api.demo.notes[i].start);eq(melody.notes[i].duration,api.demo.notes[i].duration)}
+const back=api.midiData(round,melody.id,false);eq(back.notes[0].lyric,"山");eq(back.notes[15].lyric,"声");ok(Math.abs(round.tempoMap[0].bpm-api.demo.bpm)<.001);
+assert.throws(()=>api.encodeMidi(api.song));passed++;
+const roundVar=api.parseMidi(api.encodeMidi(d).buffer,"variable.mid");eq(roundVar.meters[0].numerator,3);eq(roundVar.tempoMap[1].beat,2);eq(roundVar.tempoMap[1].bpm,60);
 
 console.log(passed+' checks passed: mock DOM, exact MIDI timing, meter, tempo, lyrics, chord inference, invalid input.');
