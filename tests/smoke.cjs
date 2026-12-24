@@ -82,4 +82,8 @@ const back=api.midiData(round,melody.id,false);eq(back.notes[0].lyric,"山");eq(
 assert.throws(()=>api.encodeMidi(api.song));passed++;
 const roundVar=api.parseMidi(api.encodeMidi(d).buffer,"variable.mid");eq(roundVar.meters[0].numerator,3);eq(roundVar.tempoMap[1].beat,2);eq(roundVar.tempoMap[1].bpm,60);
 
+
+const cand=JSON.parse(JSON.stringify(api.demo));cand.phrases=[];cand.notes=cand.notes.map((n,i)=>({...n,start:n.start+(i>=8?3:0)}));cand.length+=3;const ranges=api.lyricRanges(cand);ok(ranges.length>1);const cn=api.rangeNotes(cand,ranges[0]);const updated=api.applyAlignment(cand,ranges[0],cn.map(()=>"甲"),false,"测试");eq(api.lyricRanges(updated).length,ranges.length);
+const overlap=JSON.parse(JSON.stringify(api.demo));overlap.notes.push({...overlap.notes[0]});assert.throws(()=>api.encodeMidi(overlap));passed++;
+
 console.log(passed+' checks passed: mock DOM, exact MIDI timing, meter, tempo, lyrics, chord inference, invalid input.');
